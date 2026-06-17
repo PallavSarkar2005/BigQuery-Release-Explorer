@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BigQuery Release Notes Explorer</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Styling -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="dark-theme">
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo-area">
+                <div class="logo-icon">
+                    <i class="fa-solid fa-database"></i>
+                    <span class="pulse-ring"></span>
+                </div>
+                <div class="title-text">
+                    <h1>BigQuery</h1>
+                    <span class="badge-tag">Release Notes Explorer</span>
+                </div>
+            </div>
+            
+            <div class="header-actions">
+                <button id="theme-toggle" class="btn-icon" title="Toggle Theme" aria-label="Toggle Theme">
+                    <i class="fa-solid fa-moon"></i>
+                </button>
+                <button id="refresh-btn" class="btn-primary" aria-label="Refresh Release Notes">
+                    <i class="fa-solid fa-rotate" id="refresh-icon"></i>
+                    <span>Refresh</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- Stats Bar -->
+        <section class="stats-bar">
+            <div class="stat-card" data-filter="all" tabindex="0" role="button" aria-label="Filter by all release notes">
+                <div class="stat-icon"><i class="fa-solid fa-list"></i></div>
+                <div class="stat-info">
+                    <span class="stat-value" id="stat-total">-</span>
+                    <span class="stat-label">Total Notes</span>
+                </div>
+            </div>
+            <div class="stat-card" data-filter="feature" tabindex="0" role="button" aria-label="Filter by features">
+                <div class="stat-icon feature-accent"><i class="fa-solid fa-star"></i></div>
+                <div class="stat-info">
+                    <span class="stat-value" id="stat-features">-</span>
+                    <span class="stat-label">Features</span>
+                </div>
+            </div>
+            <div class="stat-card" data-filter="change" tabindex="0" role="button" aria-label="Filter by changes">
+                <div class="stat-icon change-accent"><i class="fa-solid fa-wrench"></i></div>
+                <div class="stat-info">
+                    <span class="stat-value" id="stat-changes">-</span>
+                    <span class="stat-label">Changes</span>
+                </div>
+            </div>
+            <div class="stat-card" data-filter="issue" tabindex="0" role="button" aria-label="Filter by issues">
+                <div class="stat-icon issue-accent"><i class="fa-solid fa-triangle-exclamation"></i></div>
+                <div class="stat-info">
+                    <span class="stat-value" id="stat-issues">-</span>
+                    <span class="stat-label">Issues</span>
+                </div>
+            </div>
+            <div class="stat-card" data-filter="deprecation" tabindex="0" role="button" aria-label="Filter by deprecations">
+                <div class="stat-icon deprecation-accent"><i class="fa-solid fa-ban"></i></div>
+                <div class="stat-info">
+                    <span class="stat-value" id="stat-deprecations">-</span>
+                    <span class="stat-label">Deprecations</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- Search and Filters -->
+        <section class="control-panel">
+            <div class="search-wrapper">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" id="search-input" placeholder="Search release notes by keywords (e.g. Gemini, SQL, query)..." autocomplete="off" aria-label="Search release notes by keywords">
+                <button id="search-clear" class="clear-btn" style="display: none;" aria-label="Clear search query">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <div class="filters-row">
+                <div class="filter-pills" id="filter-pills-container">
+                    <button class="filter-pill active" data-filter="all">All</button>
+                    <button class="filter-pill" data-filter="feature">Features</button>
+                    <button class="filter-pill" data-filter="change">Changes</button>
+                    <button class="filter-pill" data-filter="issue">Issues</button>
+                    <button class="filter-pill" data-filter="deprecation">Deprecations</button>
+                    <button class="filter-pill" data-filter="general">General</button>
+                </div>
+                
+                <div class="sort-selector">
+                    <label for="sort-select">Sort:</label>
+                    <select id="sort-select">
+                        <option value="newest">Newest First</option>
+                        <option value="oldest">Oldest First</option>
+                    </select>
+                </div>
+            </div>
+        </section>
+
+        <!-- Status / Feedback Toast -->
+        <div class="status-banner" id="status-banner" style="display: none;">
+            <span id="status-text">Synced successfully!</span>
+            <span class="time-stamp" id="sync-time">Last updated: -</span>
+        </div>
+
+        <!-- Main Content -->
+        <main class="content-area">
+            <!-- Loading Spinner & Screen -->
+            <div class="loading-container" id="loading-spinner">
+                <div class="spinner-wrapper">
+                    <div class="spinner"></div>
+                    <div class="spinner-inner"></div>
+                </div>
+                <p>Fetching BigQuery Release Notes...</p>
+            </div>
+
+            <!-- Skeleton Loader (Shown during load) -->
+            <div class="skeleton-grid" id="skeleton-grid">
+                <div class="skeleton-card">
+                    <div class="skeleton-line header-line"></div>
+                    <div class="skeleton-line sub-line"></div>
+                    <div class="skeleton-line text-line"></div>
+                    <div class="skeleton-line text-line"></div>
+                </div>
+                <div class="skeleton-card">
+                    <div class="skeleton-line header-line"></div>
+                    <div class="skeleton-line sub-line"></div>
+                    <div class="skeleton-line text-line"></div>
+                    <div class="skeleton-line text-line"></div>
+                </div>
+                <div class="skeleton-card">
+                    <div class="skeleton-line header-line"></div>
+                    <div class="skeleton-line sub-line"></div>
+                    <div class="skeleton-line text-line"></div>
+                    <div class="skeleton-line text-line"></div>
+                </div>
+            </div>
+
+            <!-- Empty State -->
+            <div class="empty-state" id="empty-state" style="display: none;">
+                <div class="empty-icon"><i class="fa-solid fa-folder-open"></i></div>
+                <h3>No release notes found</h3>
+                <p>No matching notes found for your search query or selected filter.</p>
+                <button class="btn-secondary" id="clear-filters-btn">Reset Filters</button>
+            </div>
+
+            <!-- Release Notes Cards Feed -->
+            <div class="notes-grid" id="notes-grid" style="display: none;">
+                <!-- Dynamically generated cards will go here -->
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer-info">
+            <p>BigQuery Release Notes Explorer &bull; Built with Python Flask & Vanilla CSS</p>
+            <p class="source-attribution">Data source: <a href="https://docs.cloud.google.com/feeds/bigquery-release-notes.xml" target="_blank" rel="noopener noreferrer">Google Cloud Feed <i class="fa-solid fa-arrow-up-right-from-square"></i></a></p>
+        </footer>
+    </div>
+
+    <!-- Scripts -->
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
